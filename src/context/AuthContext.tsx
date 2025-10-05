@@ -1,52 +1,83 @@
-﻿import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+﻿import { createContext, useContext, useMemo, useState, type ReactNode, useEffect } from "react";
 
 type Role = "admin" | "dispatcher" | "driver";
 
-type UserRecord = {
+interface BackendUser {
+  id: string;
   email: string;
-  password: string;
   name: string;
   role: Role;
-};
+}
 
 type AuthState = {
-  user: UserRecord | null;
+  user: BackendUser | null;
+  token: string | null;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
   error: string | null;
   clearError: () => void;
+  loading: boolean;
 };
 
-const users: UserRecord[] = [
-  { email: "ops@boxhilltowing.com", password: "dispatch123", name: "Dispatcher", role: "dispatcher" },
-  { email: "owner@boxhilltowing.com", password: "admin123", name: "Administrator", role: "admin" },
-  { email: "driver@boxhilltowing.com", password: "driver123", name: "Sarah Lee", role: "driver" },
-];
+// Default API base updated to port 7000 (previously 4004 -> 4000)
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:7000/api";
 
 const AuthContext = createContext<AuthState | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<UserRecord | null>(null);
+  const [user, setUser] = useState<BackendUser | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  // attempt to restore from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem("auth.session");
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (parsed.token) {
+          setToken(parsed.token);
+          setUser(parsed.user || null);
+        }
+      } catch { /* ignore */ }
+    }
+  }, []);
 
   const login = async (email: string, password: string) => {
-    const match = users.find(u => u.email.toLowerCase() === email.toLowerCase());
-    if (!match || match.password !== password) {
-      setError("Invalid credentials. Double-check email and password.");
-      throw new Error("Invalid credentials");
-    }
-    setUser(match);
+    setLoading(true);
     setError(null);
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Login failed');
+      }
+      const data = await res.json();
+      setToken(data.token);
+      setUser(data.user);
+      localStorage.setItem('auth.session', JSON.stringify({ token: data.token, user: data.user }));
+    } catch (e: any) {
+      setError(e.message);
+      throw e;
+    } finally {
+      setLoading(false);
+    }
   };
 
   const logout = () => {
     setUser(null);
-    setError(null);
+    setToken(null);
+    localStorage.removeItem('auth.session');
   };
 
   const clearError = () => setError(null);
 
-  const value = useMemo(() => ({ user, login, logout, error, clearError }), [user, error]);
+  const value = useMemo(() => ({ user, token, login, logout, error, clearError, loading }), [user, token, error, loading]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -60,5 +91,5 @@ export function useAuth() {
   return context;
 }
 
-export type { Role, UserRecord };
+export type { Role, BackendUser };
 

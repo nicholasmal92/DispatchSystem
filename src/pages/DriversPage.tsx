@@ -32,12 +32,24 @@ export default function DriversPage() {
           <article key={driver.id} className="driver-card">
             <div className="driver-card-header">
               <h3>{driver.name}</h3>
-              <StatusBadge status={driver.status === "on-duty" ? "active" : driver.status === "available" ? "queued" : "delayed"}>
-                {driver.status === "on-duty"
+              <StatusBadge
+                status={
+                  driver.availability === "assigned"
+                    ? "assigned"
+                    : driver.availability === "available"
+                    ? "draft"
+                    : driver.availability === "break"
+                    ? "cancelled"
+                    : "completed"
+                }
+              >
+                {driver.availability === "assigned"
                   ? "On duty"
-                  : driver.status === "available"
+                  : driver.availability === "available"
                   ? "Available"
-                  : "On break"}
+                  : driver.availability === "break"
+                  ? "On break"
+                  : driver.availability}
               </StatusBadge>
             </div>
             <span className="driver-status">{getJobSummary(driver.currentJobId)}</span>

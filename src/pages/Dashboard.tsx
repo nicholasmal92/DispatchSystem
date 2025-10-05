@@ -19,9 +19,10 @@ import "./Dashboard.css";
 export default function Dashboard() {
   const { jobs, drivers, trucks, invoices, customers } = useData();
 
-  const activeJobs = jobs.filter(job => job.status === "active");
-  const queuedJobs = jobs.filter(job => job.status === "queued");
-  const delayedJobs = jobs.filter(job => job.status === "delayed");
+  // Map new lifecycle to legacy dashboard buckets
+  const activeJobs = jobs.filter(job => ["assigned", "enroute", "on_scene", "towing"].includes(job.status));
+  const queuedJobs = jobs.filter(job => job.status === "draft");
+  const delayedJobs = jobs.filter(job => job.status === "enroute" && (job.etaMinutes ?? 0) > 10); // simplistic example
   const revenueToday = invoices
     .filter(invoice => new Date(invoice.issuedOn).toDateString() === new Date().toDateString())
     .reduce((total, invoice) => total + invoice.amount, 0);
@@ -42,7 +43,7 @@ export default function Dashboard() {
     {
       label: "Fleet Online",
       value: `${trucks.filter(truck => truck.status !== "maintenance").length} / ${trucks.length}`,
-      trend: `${drivers.filter(driver => driver.status === "available").length} available drivers`,
+  trend: `${drivers.filter(driver => driver.availability === "available").length} available drivers`,
       tone: "positive" as const,
       icon: <LuTruck />,
     },
@@ -67,7 +68,7 @@ export default function Dashboard() {
   ];
 
   const topQueued = jobs
-    .filter(job => job.status === "queued")
+    .filter(job => job.status === "draft")
     .slice(0, 3)
     .map(job => ({
       job,

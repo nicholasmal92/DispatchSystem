@@ -18,6 +18,16 @@ const MAPPING = {
   'paperplane.fill': 'send',
   'chevron.left.forwardslash.chevron.right': 'code',
   'chevron.right': 'chevron-right',
+  // Added mappings for tile icons
+  'map.fill': 'map',
+  'wrench.fill': 'build',
+  'chart.bar.fill': 'bar-chart',
+  'clipboard.fill': 'assignment',
+  'bubble.left.and.bubble.right.fill': 'chat',
+  'plus.circle.fill': 'add-circle',
+  'dollarsign.circle.fill': 'attach-money',
+  'person.fill': 'person',
+  'gearshape.fill': 'settings',
 } as IconMapping;
 
 /**

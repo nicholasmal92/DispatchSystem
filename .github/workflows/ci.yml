@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install root deps
+        run: npm install
+
+      - name: Lint
+        run: npm run lint || echo "Lint warnings ignored for now"
+
+      - name: Build front & server
+        run: npm run build
+
+      - name: Build Docker image
+        run: docker build -t dispatch-system:ci .
+
+      - name: Start container
+        run: |
+          docker run -d --name dispatch-ci -p 4004:4004 \
+            -e SERVER_PORT=4004 \
+            -e BASIC_AUTH_USER=staging \
+            -e BASIC_AUTH_PASS=ciPass123 \
+            -e JWT_SECRET=ciJwtSecret123 \
+            dispatch-system:ci
+          sleep 8
+
+      - name: Smoke test
+        run: |
+          curl -f http://localhost:4004/api/health
+          curl -u staging:ciPass123 -f http://localhost:4004/api/jobs
+
+      - name: Container logs (always)
+        if: always()
+        run: docker logs dispatch-ci

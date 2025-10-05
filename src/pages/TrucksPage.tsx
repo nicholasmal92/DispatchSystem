@@ -10,16 +10,16 @@ export default function TrucksPage() {
 
   const statusToBadge = (status: string): { label: string; tone: JobStatus } => {
     switch (status) {
-      case "on-mission":
-        return { label: "On mission", tone: "active" };
+      case "on_mission":
+        return { label: "On mission", tone: "assigned" };
       case "ready":
-        return { label: "Ready", tone: "queued" };
+        return { label: "Ready", tone: "draft" };
       case "maintenance":
-        return { label: "Maintenance", tone: "delayed" };
+        return { label: "Maintenance", tone: "cancelled" };
       case "delayed":
-        return { label: "Delayed", tone: "delayed" };
+        return { label: "Delayed", tone: "enroute" };
       default:
-        return { label: status, tone: "queued" };
+        return { label: status, tone: "draft" };
     }
   };
 

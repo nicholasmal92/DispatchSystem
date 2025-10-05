@@ -47,11 +47,12 @@ const customers: CustomerRecord[] = [
   },
 ];
 
+// Map legacy driver status to new availability model
 const drivers: DriverRecord[] = [
   {
     id: "driver-sarah",
     name: "Sarah Lee",
-    status: "on-duty",
+    availability: "assigned",
     currentJobId: "job-1042",
     hoursToday: 4.5,
     certifications: ["Heavy vehicle", "Winch level 2"],
@@ -60,7 +61,7 @@ const drivers: DriverRecord[] = [
   {
     id: "driver-mark",
     name: "Mark Davis",
-    status: "on-duty",
+    availability: "assigned",
     currentJobId: "job-1039",
     hoursToday: 6.2,
     certifications: ["Heavy vehicle", "Hazmat"],
@@ -69,7 +70,7 @@ const drivers: DriverRecord[] = [
   {
     id: "driver-priya",
     name: "Priya Kaur",
-    status: "available",
+    availability: "available",
     hoursToday: 0,
     certifications: ["Standard", "Incident lead"],
     contactPhone: "0411 900 456",
@@ -77,7 +78,7 @@ const drivers: DriverRecord[] = [
   {
     id: "driver-liam",
     name: "Liam Chen",
-    status: "break",
+    availability: "break",
     hoursToday: 7.1,
     certifications: ["Standard", "Tilt tray"],
     contactPhone: "0410 234 567",
@@ -88,7 +89,7 @@ const trucks: TruckRecord[] = [
   {
     id: "Tow-01",
     type: "heavy",
-    status: "on-mission",
+    status: "on_mission",
     location: "Eastern Fwy inbound",
     fuelPercent: 68,
     diagnosticsOk: true,
@@ -106,7 +107,7 @@ const trucks: TruckRecord[] = [
   {
     id: "Tow-07",
     type: "standard",
-    status: "on-mission",
+    status: "on_mission",
     location: "Middleborough Rd",
     fuelPercent: 75,
     diagnosticsOk: true,
@@ -122,16 +123,18 @@ const trucks: TruckRecord[] = [
   },
 ];
 
+// Map legacy job statuses to new lifecycle (active->assigned, queued->draft, delayed->enroute for demo)
 const jobs: JobRecord[] = [
   {
     id: "job-1042",
     customerId: "cust-amp",
-    status: "active",
+    status: "assigned",
     pickupLocation: "Burwood Hwy and Middleborough Rd",
     dropoffLocation: "Box Hill Depot",
     etaMinutes: 18,
-    driverId: "driver-sarah",
-    truckId: "Tow-07",
+    assignedDriverId: "driver-sarah",
+    assignedTruckId: "Tow-07",
+    vehicle: { registration: "VIC1042", make: "Toyota", model: "Corolla" },
     createdAt: new Date(now.getTime() - 1000 * 60 * 15).toISOString(),
     updatedAt: new Date(now.getTime() - 1000 * 60 * 2).toISOString(),
     notes: "Vehicle blocking inner lane. Confirm police clearance on arrival.",
@@ -139,24 +142,24 @@ const jobs: JobRecord[] = [
   {
     id: "job-1041",
     customerId: "cust-nrma",
-    status: "queued",
+    status: "draft",
     pickupLocation: "Whitehorse Rd, Blackburn",
     dropoffLocation: "Customer preferred shop",
     etaMinutes: null,
-    driverId: null,
-    truckId: null,
+    vehicle: { registration: "VIC1041", make: "Mazda", model: "CX-5" },
     createdAt: new Date(now.getTime() - 1000 * 60 * 70).toISOString(),
     updatedAt: new Date(now.getTime() - 1000 * 60 * 5).toISOString(),
   },
   {
     id: "job-1039",
     customerId: "cust-aami",
-    status: "delayed",
+    status: "enroute",
     pickupLocation: "Maroondah Hwy, Ringwood",
     dropoffLocation: "Eastside Salvage",
     etaMinutes: 12,
-    driverId: "driver-mark",
-    truckId: "Tow-03",
+    assignedDriverId: "driver-mark",
+    assignedTruckId: "Tow-03",
+    vehicle: { registration: "VIC1039", make: "Ford", model: "Ranger" },
     createdAt: new Date(now.getTime() - 1000 * 60 * 180).toISOString(),
     updatedAt: new Date(now.getTime() - 1000 * 60 * 6).toISOString(),
     notes: "Heavy traffic due to roadworks. Inform customer of 10 minute delay.",
@@ -168,8 +171,9 @@ const jobs: JobRecord[] = [
     pickupLocation: "Eastern Fwy, Bulleen",
     dropoffLocation: "VicRoads Recovery",
     etaMinutes: 0,
-    driverId: "driver-priya",
-    truckId: "Tow-11",
+    assignedDriverId: "driver-priya",
+    assignedTruckId: "Tow-11",
+    vehicle: { registration: "VIC1038", make: "Honda", model: "Accord" },
     createdAt: new Date(now.getTime() - 1000 * 60 * 60 * 6).toISOString(),
     updatedAt: new Date(now.getTime() - 1000 * 60 * 60 * 4).toISOString(),
   },

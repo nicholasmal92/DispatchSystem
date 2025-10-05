@@ -56,7 +56,7 @@ export const Fonts = Platform.select({
   },
 });
 
-const API_URL = "http://localhost:4000/api"; // Change if deploying
+const API_URL = "http://localhost:7000/api"; // Change if deploying (updated from 4000)
 
 export async function getJobs() {
   const res = await fetch(`${API_URL}/jobs`);

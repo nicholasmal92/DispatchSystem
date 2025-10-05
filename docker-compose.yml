@@ -1,0 +1,45 @@
+version: '3.9'
+services:
+  app:
+    build: .
+    container_name: dispatch-staging
+    ports:
+      - "4004:4004"
+    env_file:
+      - ./server/.env
+    environment:
+      # fallback if .env missing values
+      SERVER_PORT: ${SERVER_PORT:-4004}
+      DATABASE_URL: ${DATABASE_URL:-postgres://dispatch:dispatch@db:5432/dispatch}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:4004/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    # volumes:
+    #   - ./server/src:/app/server/src:ro  # (Uncomment for dev-only bind)
+    depends_on:
+      - db
+
+  db:
+    image: postgres:16-alpine
+    container_name: dispatch-db
+    environment:
+      POSTGRES_USER: ${PGUSER:-dispatch}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-dispatch}
+      POSTGRES_DB: ${PGDATABASE:-dispatch}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432" # expose optional external port for local tools
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}" ]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  pgdata:

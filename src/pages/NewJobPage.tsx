@@ -16,13 +16,14 @@ export default function NewJobPage() {
     try {
       await createJobDraft({
         customerId: String(data.get("customer")),
-        status: "queued",
-        pickupLocation: String(data.get("pickup")),
+        status: "draft",
+  pickupLocation: String(data.get("pickup")),
         dropoffLocation: String(data.get("dropoff")),
         etaMinutes: null,
-        driverId: data.get("driver") ? String(data.get("driver")) : null,
-        truckId: data.get("truck") ? String(data.get("truck")) : null,
+  assignedDriverId: data.get("driver") ? String(data.get("driver")) : undefined,
+  assignedTruckId: data.get("truck") ? String(data.get("truck")) : undefined,
         notes: data.get("notes") ? String(data.get("notes")) : undefined,
+  vehicle: { registration: "UNKNOWN" },
       });
       event.currentTarget.reset();
     } finally {
@@ -84,7 +85,7 @@ export default function NewJobPage() {
               <option value="">Select driver</option>
               {drivers.map(driver => (
                 <option key={driver.id} value={driver.id}>
-                  {driver.name} - {driver.status}
+                  {driver.name} - {driver.availability}
                 </option>
               ))}
             </select>

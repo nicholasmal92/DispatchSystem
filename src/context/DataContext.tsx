@@ -1,13 +1,14 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { fetchSnapshot, updateJob, createJob, recordInvoice, generateJobId } from "../data/services";
+import { fetchSnapshot, updateJob, createJob, recordInvoice, assignJob as backendAssignJob } from "../data/services";
 import type { DataSnapshot } from "../data/services";
 import type { InvoiceRecord, JobRecord } from "../data/types";
 
 interface DataContextValue extends DataSnapshot {
   refresh: () => Promise<void>;
-  updateJobStatus: (id: string, payload: Partial<Pick<JobRecord, "status" | "etaMinutes" | "driverId" | "truckId" | "notes">>) => Promise<JobRecord>;
+  updateJobStatus: (id: string, payload: { status?: any; notes?: string }) => Promise<JobRecord>;
   createJobDraft: (payload: Omit<JobRecord, "id" | "createdAt" | "updatedAt">) => Promise<JobRecord>;
   addInvoice: (payload: Omit<InvoiceRecord, "id">) => Promise<InvoiceRecord>;
+  assignJob: (id: string, driverId: string, truckId: string) => Promise<JobRecord>;
   loading: boolean;
 }
 
@@ -35,9 +36,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const updateJobStatus = async (
     id: string,
-    payload: Partial<Pick<JobRecord, "status" | "etaMinutes" | "driverId" | "truckId" | "notes">>,
+    payload: { status?: any; notes?: string },
   ) => {
-    const result = await updateJob(id, payload);
+    const result = await updateJob(id, payload.status ? { toStatus: payload.status } : { note: payload.notes });
     setSnapshot(prev =>
       prev
         ? {
@@ -52,23 +53,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const createJobDraft = async (
     payload: Omit<JobRecord, "id" | "createdAt" | "updatedAt">,
   ) => {
-    const now = new Date().toISOString();
-    const record: JobRecord = {
-      ...payload,
-      id: generateJobId(),
-      createdAt: now,
-      updatedAt: now,
-    };
-    await createJob(record);
-    setSnapshot(prev =>
-      prev
-        ? {
-            ...prev,
-            jobs: [record, ...prev.jobs],
-          }
-        : prev,
-    );
-    return record;
+    // Send minimal payload; backend assigns id/timestamps
+    const created = await createJob({ ...(payload as any), id: '', createdAt: '', updatedAt: '' } as JobRecord);
+    // Refresh snapshot to reflect authoritative record (status mapping may apply)
+    await refresh();
+    return created;
   };
 
   const addInvoice = async (payload: Omit<InvoiceRecord, "id">) => {
@@ -88,6 +77,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return record;
   };
 
+  const assignJob = async (id: string, driverId: string, truckId: string) => {
+    const updated = await backendAssignJob(id, driverId, truckId);
+    setSnapshot(prev => prev ? { ...prev, jobs: prev.jobs.map(j => j.id === id ? updated : j) } : prev);
+    return updated;
+  };
+
   const value = useMemo<DataContextValue | undefined>(() => {
     if (!snapshot) return undefined;
     return {
@@ -96,6 +91,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateJobStatus,
       createJobDraft,
       addInvoice,
+      assignJob,
       loading,
     };
   }, [snapshot, loading]);

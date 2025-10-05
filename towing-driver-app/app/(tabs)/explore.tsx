@@ -1,4 +1,3 @@
-// eslint-disable-next-line import/no-unresolved
 import { LinearGradient } from "expo-linear-gradient";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 

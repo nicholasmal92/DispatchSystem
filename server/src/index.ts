@@ -1,76 +1,31 @@
-﻿import express from "express";
-import cors from "cors";
-import { mockData } from "../../src/data/mockData";
-import type {
-  InvoiceRecord,
-  JobRecord,
-  JobStatus,
-} from "../../src/data/types";
+﻿import { createApp } from './app';
+import 'dotenv/config';
 
-const app = express();
-app.use(cors());
-app.use(express.json());
+// Default server port updated from 4004 -> 4000 -> 7000 (current test model requirement)
+const basePort = Number(process.env.SERVER_PORT || process.env.PORT || 7000);
+const isDev = process.env.NODE_ENV !== 'production';
+// For the test model we want to always use port 7000 and fail fast if unavailable.
+const enforceFixedPort = basePort === 7000;
 
-const store = {
-  jobs: [...mockData.jobs],
-  customers: [...mockData.customers],
-  drivers: [...mockData.drivers],
-  trucks: [...mockData.trucks],
-  invoices: [...mockData.invoices],
-};
+function start(port: number, attempt = 0) {
+  const app = createApp();
+  const server = app.listen(port, () => {
+    console.log('==========================================');
+    console.log(` API server listening on http://localhost:${port}`);
+    console.log(' NODE_ENV:', process.env.NODE_ENV);
+    if (process.env.BASIC_AUTH_USER) console.log(' BASIC AUTH enabled for staging');
+    console.log('==========================================');
+  });
+  server.on('error', (err: any) => {
+    if (err.code === 'EADDRINUSE' && isDev && !enforceFixedPort && attempt < 5) {
+      const next = port + 1;
+      console.warn(`Port ${port} in use, retrying on ${next}`);
+      setTimeout(() => start(next, attempt + 1), 300);
+    } else {
+      console.error('Server failed to start:', err.message);
+      process.exit(1);
+    }
+  });
+}
 
-app.get("/api/health", (_req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
-});
-
-app.get("/api/snapshot", (_req, res) => {
-  res.json(store);
-});
-
-app.post("/api/jobs", (req, res) => {
-  const payload = req.body as Partial<JobRecord>;
-  if (!payload.customerId || !payload.pickupLocation || !payload.dropoffLocation) {
-    return res.status(400).json({ error: "Missing required job fields" });
-  }
-  const now = new Date().toISOString();
-  const id = `job-${Math.floor(Math.random() * 9000) + 1100}`;
-  const record: JobRecord = {
-    id,
-    customerId: payload.customerId,
-    status: (payload.status ?? "queued") as JobStatus,
-    pickupLocation: payload.pickupLocation,
-    dropoffLocation: payload.dropoffLocation,
-    etaMinutes: payload.etaMinutes ?? null,
-    driverId: payload.driverId ?? null,
-    truckId: payload.truckId ?? null,
-    createdAt: now,
-    updatedAt: now,
-    notes: payload.notes,
-  };
-  store.jobs.unshift(record);
-  res.status(201).json(record);
-});
-
-app.patch("/api/jobs/:id", (req, res) => {
-  const job = store.jobs.find(item => item.id === req.params.id);
-  if (!job) {
-    return res.status(404).json({ error: "Job not found" });
-  }
-  Object.assign(job, req.body, { updatedAt: new Date().toISOString() });
-  res.json(job);
-});
-
-app.post("/api/invoices", (req, res) => {
-  const payload = req.body as Omit<InvoiceRecord, "id">;
-  const record: InvoiceRecord = {
-    ...payload,
-    id: `INV-${Math.floor(Math.random() * 9000) + 2000}`,
-  };
-  store.invoices.unshift(record);
-  res.status(201).json(record);
-});
-
-const port = process.env.PORT ?? 4000;
-app.listen(port, () => {
-  console.log(`API server running on http://localhost:${port}`);
-});
+start(basePort);

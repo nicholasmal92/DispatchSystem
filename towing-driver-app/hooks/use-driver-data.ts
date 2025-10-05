@@ -1,70 +1,45 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import Constants from "expo-constants";
-import type { DriverRecord, JobRecord, SnapshotResponse, TruckRecord } from "@/types/api";
+﻿import { useMemo } from 'react';
 
-const DEFAULT_BASE_URL = "http://localhost:4000/api";
+import { useDriverDashboard } from '@/context/DriverDashboardContext';
+import type { DriverSnapshotResponse, JobRecord } from '@/types/api';
 
-const resolveBaseUrl = () => {
-  const extraUrl = Constants.expoConfig?.extra?.apiUrl;
-  if (typeof extraUrl === "string" && extraUrl.length > 0) {
-    return extraUrl;
+function buildJobList(data: DriverSnapshotResponse | null): JobRecord[] {
+  if (!data) return [];
+  const seen = new Set<string>();
+  const ordered: JobRecord[] = [];
+  if (data.activeJob) {
+    ordered.push(data.activeJob);
+    seen.add(data.activeJob.id);
   }
-  if (process.env.EXPO_PUBLIC_API_URL) {
-    return process.env.EXPO_PUBLIC_API_URL;
+  for (const job of data.upcomingJobs) {
+    if (!seen.has(job.id)) {
+      ordered.push(job);
+      seen.add(job.id);
+    }
   }
-  return DEFAULT_BASE_URL;
-};
-
-export function useDriverData(driverId = "driver@boxhilltowing.com") {
-  const [jobs, setJobs] = useState<JobRecord[]>([]);
-  const [drivers, setDrivers] = useState<DriverRecord[]>([]);
-  const [trucks, setTrucks] = useState<TruckRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const baseUrl = useMemo(resolveBaseUrl, []);
-
-  const refresh = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await fetch(`${baseUrl}/snapshot`);
-      if (!response.ok) {
-        throw new Error(`API returned ${response.status}`);
-      }
-      const json = (await response.json()) as SnapshotResponse;
-      setJobs(json.jobs);
-      setDrivers(json.drivers);
-      setTrucks(json.trucks);
-    } catch (err) {
-      console.warn("Failed to fetch snapshot", err);
-      setError("Unable to reach dispatch API. Falling back to demo data.");
-    } finally {
-      setLoading(false);
+  for (const job of data.recentJobs) {
+    if (!seen.has(job.id)) {
+      ordered.push(job);
+      seen.add(job.id);
     }
-  }, [baseUrl]);
+  }
+  return ordered;
+}
 
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
+export function useDriverData() {
+  const { data, loading, error, refresh, sendMessage, createJob, completeMaintenance, driverId } = useDriverDashboard();
 
-  const driver = useMemo(
-    () => drivers.find(record => record.id === driverId) ?? drivers[0] ?? null,
-    [drivers, driverId],
-  );
-
-  const activeJob = useMemo(() => {
-    if (!driver) {
-      return jobs.find(job => job.status === "active") ?? jobs[0] ?? null;
-    }
-    return jobs.find(job => job.id === driver.currentJobId) ?? null;
-  }, [jobs, driver]);
+  const jobs = useMemo(() => buildJobList(data), [data]);
+  const driver = data?.driver ?? null;
+  const activeJob = data?.activeJob ?? null;
 
   const assignedTruck = useMemo(() => {
-    if (!activeJob?.truckId) return null;
-    return trucks.find(truck => truck.id === activeJob.truckId) ?? null;
-  }, [trucks, activeJob]);
+    if (!activeJob?.assignedTruckId || !data?.trucks?.length) return null;
+    return data.trucks.find(truck => truck.id === activeJob.assignedTruckId) ?? null;
+  }, [data?.trucks, activeJob?.assignedTruckId]);
 
   return {
+    driverId,
     loading,
     error,
     refresh,
@@ -72,5 +47,15 @@ export function useDriverData(driverId = "driver@boxhilltowing.com") {
     activeJob,
     assignedTruck,
     jobs,
+    upcomingJobs: data?.upcomingJobs ?? [],
+    recentJobs: data?.recentJobs ?? [],
+    trucks: data?.trucks ?? [],
+    messages: data?.messages ?? [],
+    maintenance: data?.maintenance ?? [],
+    commissions: data?.commissions ?? null,
+    analytics: data?.analytics ?? null,
+    sendMessage,
+    createJob,
+    completeMaintenance,
   };
 }
