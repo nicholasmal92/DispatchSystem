@@ -1,0 +1,37 @@
+﻿.customers-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.customer-card {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(96, 165, 250, 0.15);
+  border-radius: 24px;
+  padding: 24px;
+  display: grid;
+  gap: 10px;
+}
+
+.customer-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.customer-card span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.customer-card .badge {
+  border-color: rgba(96, 165, 250, 0.18);
+}
+
+.customer-invoice {
+  font-size: 0.82rem;
+  color: rgba(226, 232, 240, 0.75);
+}

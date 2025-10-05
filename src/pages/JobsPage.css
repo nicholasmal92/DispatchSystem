@@ -1,0 +1,143 @@
+﻿.jobs-controls {
+  margin-bottom: 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.jobs-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.jobs-filter-options {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.jobs-filter-options button {
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: rgba(15, 23, 42, 0.65);
+  color: var(--text-muted);
+  padding: 8px 14px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.jobs-filter-options button.active,
+.jobs-filter-options button:hover {
+  border-color: rgba(96, 165, 250, 0.4);
+  color: #f8fafc;
+  background: rgba(59, 130, 246, 0.25);
+}
+
+.jobs-list {
+  display: grid;
+  gap: 18px;
+}
+
+.job-card {
+  border-radius: 24px;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(96, 165, 250, 0.14);
+  display: grid;
+  gap: 16px;
+}
+
+.job-card h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.job-card-customer {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.job-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.job-card-meta {
+  display: grid;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.job-card-meta div {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.job-card-notes {
+  background: rgba(96, 165, 250, 0.12);
+  border: 1px solid rgba(96, 165, 250, 0.18);
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 0.9rem;
+  margin: 0;
+  color: rgba(226, 232, 240, 0.9);
+}
+
+.job-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.job-card-footer .badge {
+  border-color: rgba(96, 165, 250, 0.22);
+}
+
+.job-card-time {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.job-card-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.job-card-status button {
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  background: rgba(15, 23, 42, 0.6);
+  color: rgba(226, 232, 240, 0.75);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.job-card-status button.selected,
+.job-card-status button:hover {
+  color: #f8fafc;
+  border-color: rgba(59, 130, 246, 0.5);
+  background: rgba(59, 130, 246, 0.22);
+}
+
+@media (max-width: 600px) {
+  .job-card {
+    padding: 20px;
+  }
+
+  .job-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
